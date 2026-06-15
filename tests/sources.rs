@@ -309,7 +309,7 @@ async fn github_sends_query_and_user_agent() {
     Mock::given(method("GET"))
         .and(path("/search/repositories"))
         .and(query_param("q", "async runtime in:description,readme"))
-        .and(query_param("sort", "stars"))
+        .and(query_param("per_page", "50"))
         .and(header_exists("user-agent"))
         .respond_with(ResponseTemplate::new(200).set_body_json(github_body()))
         .expect(1)
@@ -318,6 +318,13 @@ async fn github_sends_query_and_user_agent() {
 
     let matches = github_for(&server).search(&query()).await.unwrap();
     assert_eq!(matches.len(), 2);
+
+    let requests = server.received_requests().await.unwrap();
+    let query_string = requests[0].url.query().unwrap_or("");
+    assert!(
+        !query_string.contains("sort=stars"),
+        "GitHub search should use best-match ordering for recall, got: {query_string}"
+    );
 }
 
 #[tokio::test]

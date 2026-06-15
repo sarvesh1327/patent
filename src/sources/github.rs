@@ -8,6 +8,7 @@ use crate::model::{Match, Query, Source};
 use crate::Result;
 
 const DEFAULT_BASE_URL: &str = "https://api.github.com";
+const SEARCH_PER_PAGE: &str = "50";
 /// Searches GitHub repositories.
 #[derive(Debug, Clone)]
 pub struct GitHub {
@@ -79,7 +80,10 @@ impl SourceAdapter for GitHub {
             .client
             .get(&url)
             .header(reqwest::header::ACCEPT, "application/vnd.github+json")
-            .query(&[("q", q.as_str()), ("sort", "stars"), ("per_page", "20")]);
+            // GitHub's default best-match ordering has better long-tail recall
+            // than explicit star sorting; request more candidates without
+            // biasing the API response toward already-popular repositories.
+            .query(&[("q", q.as_str()), ("per_page", SEARCH_PER_PAGE)]);
         if let Some(token) = &self.token {
             request = request.bearer_auth(token);
         }
